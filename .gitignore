@@ -1,0 +1,6 @@
+data/
+models/
+*.parquet
+spark-warehouse/
+.ipynb_checkpoints/
+__pycache__/

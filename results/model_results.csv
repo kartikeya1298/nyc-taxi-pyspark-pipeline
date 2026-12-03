@@ -1,0 +1,7 @@
+,r2,rmse,mae
+"GBT tuned (depth 5, 60 iters)",0.933,4.419,1.376
+"GBT (depth 6, 30 iters)",0.932,4.451,1.446
+Random Forest,0.931,4.46,1.402
+Linear Regression,0.913,5.031,1.957
+Upfront GBT (no duration),0.912,5.066,2.365
+Baseline (fare per mile x distance),0.623,10.452,5.88
