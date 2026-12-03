@@ -1,8 +1,8 @@
 # NYC Yellow Taxi: big data pipeline with PySpark
 
-An end-to-end PySpark pipeline on about 9.5 million NYC Yellow Taxi trips (January to March 2024): cleaning, analysis, partitioned parquet storage, fare prediction with Spark MLlib, cross-validated tuning, and zone enrichment with a broadcast join.
+An end-to-end PySpark pipeline on about 9.5 million NYC Yellow Taxi trips (January to March 2024): cleaning, analysis, partitioned parquet storage, fare prediction with Spark MLlib, cross-validated tuning, zone enrichment with a broadcast join, and analysis with Spark SQL (joins and window functions).
 
-**Tech:** PySpark 4.0.5 on Google Colab, Spark SQL functions, Spark MLlib Pipelines (StringIndexer, OneHotEncoder, VectorAssembler, regressors), CrossValidator, RegressionEvaluator, pandas and matplotlib.
+**Tech:** PySpark 4.0.5 on Google Colab, Spark SQL (temp views, joins, CASE WHEN, window functions), Spark MLlib Pipelines (StringIndexer, OneHotEncoder, VectorAssembler, regressors), CrossValidator, RegressionEvaluator, pandas and matplotlib.
 
 ## Data
 
@@ -18,6 +18,7 @@ The data is not included in this repository. Download it from the TLC page.
 4. **First model:** Spark ML Pipeline (StringIndexer, VectorAssembler, GBTRegressor) predicting `fare_amount` from trip distance, trip duration, pickup hour, weekday, pickup zone and drop-off zone. Time-based split: train on a 20% sample of January and February (1,154,539 trips), test on all of March (3,437,626 trips). Baseline: average fare per mile x distance.
 5. **Model comparison and tuning:** Linear Regression (one-hot encoded hour, weekday and zones), Random Forest and GBT on the same split. Tune GBT with 3-fold CrossValidator over maxDepth [5, 8] and maxIter [30, 60], then retrain the best settings on the full training sample. Also train an "upfront fare" model without trip duration, using only what is known before the trip starts.
 6. **Enrichment and charts:** broadcast-join the 265-zone TLC lookup table to get zone and borough names, and save five charts.
+7. **Spark SQL analysis:** register the cleaned trips and the zone lookup as temp views (`trips`, `zones`) and answer four questions with `spark.sql()`: top 10 pickup zones (JOIN), trips and average fare by hour (GROUP BY), weekday vs weekend (CASE WHEN), and the top 3 zones in each borough (`RANK() OVER (PARTITION BY borough ORDER BY trips DESC)`).
 
 ## Results
 
@@ -44,7 +45,18 @@ Demand patterns:
 - About 90% of pickups are in Manhattan.
 - Top pickup zones: Midtown Center, Upper East Side South, JFK Airport, Upper East Side North, Midtown East, Times Sq/Theatre District, Penn Station/Madison Sq West, Lincoln Square East, LaGuardia Airport, Upper West Side South.
 
-The full table is in [results/model_results.csv](results/model_results.csv).
+Spark SQL (Step 7):
+
+| Day type | Trips | Avg fare (USD) | Avg distance (miles) |
+|---|---|---|---|
+| Weekday | 6,603,816 | 18.84 | 3.29 |
+| Weekend | 2,600,873 | 18.38 | 3.31 |
+
+- Weekdays carry 72% of trips, but fares and distances are almost the same on weekends.
+- Trips peak at 6 PM (666,564) and are lowest at 4 AM (52,759); the average fare is highest at 5 AM ($27.02).
+- Top zone in each borough (window function): Midtown Center (Manhattan, 441,788), JFK Airport (Queens, 408,109), Downtown Brooklyn/MetroTech (Brooklyn, 5,343), Mott Haven/Port Morris (Bronx, 1,780), Newark Airport (EWR, 182), Arrochar/Fort Wadsworth (Staten Island, 63). `RANK()` gives ties the same rank, so Staten Island has two zones at rank 2.
+
+The full model table is in [results/model_results.csv](results/model_results.csv).
 
 ## Charts
 
